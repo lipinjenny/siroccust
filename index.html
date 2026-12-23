@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>沙塵暴 Siroccust</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none;touch-action:none;user-select:none}
+canvas{display:block;cursor:none!important}
+#load{position:fixed;inset:0;background:#0d0906;z-index:9;transition:opacity 2.2s;display:grid;place-content:center;color:#bfae96;font:15px "Noto Sans TC","Microsoft JhengHei",sans-serif}
+#load::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:var(--k,0%);background:#c08a58;transition:width .4s}
+#load.done{opacity:0;pointer-events:none}#load.done::after{display:none}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js"></script>
+</head>
+<body>
+<main></main>
+<div id="load"></div>
+<script src="spec.js"></script><script src="morph.js"></script><script src="shaders.js"></script><script src="materials.js"></script><script src="geometry.js"></script>
+<script src="world.js"></script><script src="body-wave.js"></script><script src="grow-skin.js"></script><script src="grow-ground.js"></script><script src="grow-land.js"></script><script src="creature.js"></script>
+<script src="sound-core.js"></script><script src="sound.js"></script><script src="sound-scene.js"></script>
+<script src="demo-land.js"></script><script src="demo-swarm.js"></script><script src="demo-fx.js"></script><script src="demo.js"></script>
+</body>
+</html>
