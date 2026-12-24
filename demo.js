@@ -32,7 +32,7 @@ function setup() {
     if (director.state !== 'ready') { document.getElementById('load').textContent = '這個瀏覽器無法生成場景，請改用 Chrome 或 Edge'; return; }
     swarm = new DemoSwarm(land); fx = new DemoFx(land); land.gather(0, 0, 4500); view.th = swarm.th;
     sound = new DemoSound(() => ({ creatures: swarm.all, cam: camPos(), world: soundWorld, renderer: spr, hunting: true, quiet: false }));
-    if (Q.has('mode')) swarm.set(Q.get('mode')); ready = true; lastT = performance.now(); document.getElementById('load').classList.add('done');
+    if (Q.has('mode')) swarm.set(Q.get('mode')); ready = true; lastT = performance.now(); document.getElementById('load').classList.add('done'); document.getElementById('hint').classList.add('on');
   };
   director.run(); controls();
 }
@@ -86,15 +86,18 @@ function adapt(ms) {
   if (frameMs > 42) slow += ms; else slow = 0; if (slow > 2500 && dens > 0.55) { dens = Math.max(0.55, dens - 0.15); pixelDensity(dens); slow = 0; frameMs = 33; }
 }
 
+// 開場提示：點過一下收起聲音那行；切換過狀態（或再過 12 秒）收起另一行，之後畫面保持乾淨
+const hintOff = (k) => document.getElementById('hint-' + k).classList.add('off');
+
 function controls() {
   const pts = new Map(); let down = null, tap = null, pinch = 0, begun = false;
-  const begin = () => { if (sound && !sound.engine.node) sound.open(); if (begun) return; begun = true; if (!Q.has('win') && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+  const begin = () => { if (sound && !sound.engine.node) { sound.open(); hintOff('sound'); setTimeout(hintOff, 12000, 'state'); } if (begun) return; begun = true; if (!Q.has('win') && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
   addEventListener('pointerdown', (e) => { pts.set(e.pointerId, [e.screenX, e.screenY]); if (pts.size === 1) down = { x: e.screenX, y: e.screenY, t: performance.now(), m: 0 }; else down = null; });
   addEventListener('pointermove', (e) => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.screenX - p[0], dy = e.screenY - p[1]; pts.set(e.pointerId, [e.screenX, e.screenY]); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; return; } if (down) down.m += Math.abs(dx) + Math.abs(dy); view.y += dx * 0.0055; view.p = Math.max(-0.35, Math.min(1.45, view.p + dy * 0.0045)); });
-  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (e.type === 'pointercancel' || !down) return; const now = performance.now(), quick = down.m < 14 && now - down.t < 350; begin(); if (quick && tap && now - tap.t < 420 && Math.hypot(tap.x - e.screenX, tap.y - e.screenY) < 40) { tap = null; if (ready) swarm.next(); } else tap = quick ? { t: now, x: e.screenX, y: e.screenY } : null; down = null; };
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (e.type === 'pointercancel' || !down) return; const now = performance.now(), quick = down.m < 14 && now - down.t < 350; begin(); if (quick && tap && now - tap.t < 420 && Math.hypot(tap.x - e.screenX, tap.y - e.screenY) < 40) { tap = null; if (ready) { swarm.next(); hintOff('state'); } } else tap = quick ? { t: now, x: e.screenX, y: e.screenY } : null; down = null; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   const zoom = (k) => { view.d = Math.max(170, Math.min(6000, view.d * k)); };
   addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false }); addEventListener('contextmenu', (e) => e.preventDefault());
-  addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); begin(); if (!ready) return; if (k === '1') swarm.set('drift'); if (k === '2') swarm.set('swarm'); if (k === '3') swarm.set('hunt'); if (k === 'n') sound.toggle(); if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); });
+  addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); begin(); if (!ready) return; if ('123'.includes(k)) hintOff('state'); if (k === '1') swarm.set('drift'); if (k === '2') swarm.set('swarm'); if (k === '3') swarm.set('hunt'); if (k === 'n') sound.toggle(); if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); });
 }
 function windowResized() { resizeCanvas(windowWidth, windowHeight); mainCam.perspective(radians(SPEC.camera.fov), width / height, SPEC.camera.near, SPEC.camera.far); }
